@@ -978,7 +978,13 @@ h1 span {
   border-radius: 15px;
   text-align: center;
 }
+.empty-state .secondary-button {
+  margin: 16px auto 0;
+  padding: 8px 16px;
+  max-width: 100%;
+}
 .empty-state > svg {
+  margin-inline: auto;
   width: 30px;
   color: var(--primary);
 }

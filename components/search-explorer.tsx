@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Filter,
   LoaderCircle,
@@ -10,92 +10,84 @@ import {
   X,
 } from 'lucide-react';
 import { RepairCard } from './repair-card';
-import { seedCases } from '@/lib/seed-data';
 import type { RepairSearchResult } from '@/lib/domain';
 
+type Filters = {
+  query: string;
+  category: string;
+  outcome: string;
+  difficulty: string;
+  source: string;
+};
+
 export function SearchExplorer({
-  initialQuery = '',
-  initialSource = 'community',
+  initial,
+  categories,
 }: {
-  initialQuery?: string;
-  initialSource?: string;
+  initial: Filters;
+  categories: string[];
 }) {
-  const [source, setSource] = useState(initialSource);
+  const [source, setSource] = useState(initial.source);
   const requestId = useRef(0);
-  const [query, setQuery] = useState(initialQuery);
-  const [category, setCategory] = useState('');
-  const [outcome, setOutcome] = useState('');
-  const [difficulty, setDifficulty] = useState('');
+  const [query, setQuery] = useState(initial.query);
+  const [category, setCategory] = useState(initial.category);
+  const [outcome, setOutcome] = useState(initial.outcome);
+  const [difficulty, setDifficulty] = useState(initial.difficulty);
   const [results, setResults] = useState<RepairSearchResult[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const categories = useMemo(
-    () => [...new Set(seedCases.map((item) => item.category))].sort(),
-    [],
-  );
-
-  const runSearch = useCallback(
-    async (filters: {
-      query: string;
-      category: string;
-      outcome: string;
-      difficulty: string;
-      source: string;
-    }) => {
-      const request = ++requestId.current;
-      const {
-        query: searchQuery,
-        category: searchCategory,
-        outcome: searchOutcome,
-        difficulty: searchDifficulty,
-      } = filters;
-      setLoading(true);
-      setError('');
-      const params = new URLSearchParams({
-        limit: '50',
-        source: filters.source,
-      });
-      if (searchQuery.trim()) params.set('query', searchQuery.trim());
-      if (searchCategory) params.set('category', searchCategory);
-      if (searchOutcome) params.set('outcome', searchOutcome);
-      if (searchDifficulty) params.set('difficulty', searchDifficulty);
-      try {
-        const response = await fetch(`/api/repairs?${params}`);
-        const data = (await response.json()) as {
-          repairs: RepairSearchResult[];
-          error?: string;
-        };
-        if (!response.ok) throw new Error(data.error ?? 'Search failed.');
-        if (request === requestId.current) setResults(data.repairs);
-      } catch {
-        if (request === requestId.current) {
-          setResults([]);
-          setError(
-            'Search is unavailable. Try again; no example records have been substituted.',
-          );
-        }
-      } finally {
-        if (request === requestId.current) setLoading(false);
+  const runSearch = useCallback(async (filters: Filters, updateUrl = true) => {
+    const request = ++requestId.current;
+    setLoading(true);
+    setResults([]);
+    setError('');
+    const params = new URLSearchParams({ limit: '50' });
+    const url = new URL(window.location.href);
+    for (const [key, value] of Object.entries(filters)) {
+      const text = value.trim();
+      if (text) {
+        params.set(key, text);
+        url.searchParams.set(key, text);
+      } else {
+        url.searchParams.delete(key);
       }
-    },
-    [],
-  );
+    }
+    try {
+      if (updateUrl) window.history.replaceState(window.history.state, '', url);
+      const response = await fetch(`/api/repairs?${params}`);
+      const data = (await response.json()) as {
+        repairs: RepairSearchResult[];
+        error?: string;
+      };
+      if (!response.ok) throw new Error(data.error ?? 'Search failed.');
+      if (request === requestId.current) setResults(data.repairs);
+    } catch {
+      if (request === requestId.current) {
+        setError(
+          'Search is unavailable. Try again; no example records have been substituted.',
+        );
+      }
+    } finally {
+      if (request === requestId.current) setLoading(false);
+    }
+  }, []);
+
+  function changeSource(nextSource: string) {
+    setSource(nextSource);
+    void runSearch({
+      query,
+      category,
+      outcome,
+      difficulty,
+      source: nextSource,
+    });
+  }
 
   useEffect(() => {
-    const timer = window.setTimeout(
-      () =>
-        void runSearch({
-          query: initialQuery,
-          category: '',
-          outcome: '',
-          difficulty: '',
-          source: initialSource,
-        }),
-      0,
-    );
+    const timer = window.setTimeout(() => void runSearch(initial, false), 0);
     return () => window.clearTimeout(timer);
-  }, [initialQuery, initialSource, runSearch]);
+  }, [initial, runSearch]);
 
   return (
     <div className="explorer-layout">
@@ -107,16 +99,7 @@ export function SearchExplorer({
           Record source
           <select
             value={source}
-            onChange={(event) => {
-              setSource(event.target.value);
-              void runSearch({
-                query,
-                category,
-                outcome,
-                difficulty,
-                source: event.target.value,
-              });
-            }}
+            onChange={(event) => changeSource(event.target.value)}
           >
             <option value="community">Community cases</option>
             <option value="examples">Examples / practice</option>
@@ -225,9 +208,11 @@ export function SearchExplorer({
           <div>
             <p className="mono-label">PUBLIC REPAIR MEMORY</p>
             <h1>
-              {loading
-                ? 'Searching repair evidence…'
-                : `${results.length} repair cases`}
+              {error
+                ? 'Search unavailable'
+                : loading
+                  ? 'Searching repair evidence…'
+                  : `${results.length} repair case${results.length === 1 ? '' : 's'}`}
             </h1>
           </div>
           <span>
@@ -245,7 +230,7 @@ export function SearchExplorer({
             <RepairCard key={repair.id} repair={repair} />
           ))}
         </div>
-        {!loading && !results.length && (
+        {!loading && !error && !results.length && (
           <div className="empty-state">
             <Search />
             <h2>No matching repair evidence yet</h2>
@@ -253,6 +238,16 @@ export function SearchExplorer({
               Start a case and help create the first reported trail for this
               problem.
             </p>
+            {source === 'community' && (
+              <div>
+                <button
+                  className="secondary-button"
+                  onClick={() => changeSource('examples')}
+                >
+                  Search fictional examples
+                </button>
+              </div>
+            )}
             <Link href="/repair/new">Start this repair</Link>
           </div>
         )}

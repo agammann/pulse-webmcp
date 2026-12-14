@@ -1,12 +1,27 @@
+import { DIFFICULTIES, OUTCOMES } from '@/lib/domain';
+import { seedCases } from '@/lib/seed-data';
 import { SiteHeader } from '@/components/site-header';
 import { SearchExplorer } from '@/components/search-explorer';
+
+const categories = [...new Set(seedCases.map((item) => item.category))].sort();
 
 export default async function RepairsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ query?: string; source?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { query = '', source = 'community' } = await searchParams;
+  const { query, source, category, outcome, difficulty } = await searchParams;
+  const initial = {
+    query: typeof query === 'string' ? query : '',
+    source:
+      typeof source === 'string' &&
+      ['community', 'examples', 'all'].includes(source)
+        ? source
+        : 'community',
+    category: categories.find((value) => value === category) ?? '',
+    outcome: OUTCOMES.find((value) => value === outcome) ?? '',
+    difficulty: DIFFICULTIES.find((value) => value === difficulty) ?? '',
+  };
   return (
     <main>
       <SiteHeader />
@@ -23,12 +38,9 @@ export default async function RepairsPage({
         </p>
       </section>
       <SearchExplorer
-        initialQuery={query}
-        initialSource={
-          ['community', 'examples', 'all'].includes(source)
-            ? source
-            : 'community'
-        }
+        key={JSON.stringify(initial)}
+        initial={initial}
+        categories={categories}
       />
     </main>
   );

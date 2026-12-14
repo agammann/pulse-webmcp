@@ -269,6 +269,78 @@ test('professional cases stay readable, reject diagnostic proposals and accept r
   ).toHaveCount(0);
 });
 
+test('empty community search offers fictional examples with the same filters', async ({
+  page,
+}) => {
+  const query = 'analog-stick drift';
+  const examples = page.getByRole('button', {
+    name: 'Search fictional examples',
+  });
+  await page.goto('/repairs');
+  await page.getByLabel('Search the repair memory').fill(query);
+  await page.getByLabel('Category').selectOption('Game controllers');
+  await page.getByLabel('Outcome').selectOption('fixed');
+  await page.getByLabel('Difficulty').selectOption('easy');
+  const searched = page.waitForResponse(/\/api\/repairs\?.*&query=/);
+  await page.getByRole('button', { name: 'Apply filters' }).click();
+  expect((await searched).ok()).toBe(true);
+  await expect(page.getByText('0 repair cases')).toBeVisible();
+  await expect(examples).toBeVisible();
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const panel = await page.locator('.empty-state').boundingBox();
+    const button = await examples.boundingBox();
+    if (!panel || !button) throw new Error('Missing empty state');
+    expect(
+      Math.abs(button.x + button.width / 2 - panel.x - panel.width / 2),
+    ).toBeLessThan(1);
+    expect(button.x).toBeGreaterThanOrEqual(0);
+    expect(button.x + button.width).toBeLessThanOrEqual(width);
+  }
+  const switched = page.waitForResponse(/\/api\/repairs\?.*source=examples/);
+  await examples.click();
+  const params = new URL((await switched).url()).searchParams;
+  expect(Object.fromEntries(params)).toMatchObject({
+    source: 'examples',
+    query,
+    category: 'Game controllers',
+    outcome: 'fixed',
+    difficulty: 'easy',
+  });
+  const heading = page.locator('.results-heading h1');
+  await expect(heading).toHaveText('1 repair case');
+  await page.reload();
+  await expect(heading).toHaveText('1 repair case');
+  await expect(page.getByLabel('Record source')).toHaveValue('examples');
+  await expect(page.getByLabel('Search the repair memory')).toHaveValue(query);
+  await expect(page.getByLabel('Category')).toHaveValue('Game controllers');
+  await expect(page.getByLabel('Outcome')).toHaveValue('fixed');
+  await expect(page.getByLabel('Difficulty')).toHaveValue('easy');
+  await expect(
+    page.getByText('Left analog stick drifts upward during gameplay'),
+  ).toBeVisible();
+  await expect(page.getByText(/COMMUNITY CASE/)).toHaveCount(0);
+  await expect(examples).toHaveCount(0);
+  await expect(page.locator('.repair-card')).toContainText(
+    'EXAMPLE / PRACTICE',
+  );
+
+  await page.goto(
+    '/repairs?source=examples&query=DualSense&category=Game+controllers',
+  );
+  await expect(heading).toHaveText('2 repair cases');
+  await expect(page.getByLabel('Difficulty')).toHaveValue('');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page).not.toHaveURL(/category=/);
+  await page.reload();
+  await expect(page.getByLabel('Category')).toHaveValue('');
+  await expect(heading).toHaveText('2 repair cases');
+
+  await page.goto('/repairs?source=community&query=DualSense');
+  await expect(heading).toHaveText('0 repair cases');
+  await expect(examples).toBeVisible();
+});
+
 test('statistics exclude practice and example data, search never substitutes examples on failure', async ({
   page,
 }) => {
@@ -293,6 +365,12 @@ test('statistics exclude practice and example data, search never substitutes exa
     page.getByText('Search is unavailable.', { exact: false }),
   ).toBeVisible();
   await expect(page.locator('.repair-card')).toHaveCount(0);
+  await expect(page.getByText('No matching repair evidence yet')).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole('button', { name: 'Search fictional examples' }),
+  ).toHaveCount(0);
 });
 
 test('ten tool adapters return parseable complete JSON and update the visible case', async ({
