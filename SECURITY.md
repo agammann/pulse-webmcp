@@ -18,7 +18,7 @@ Response headers set CSP, HSTS, content-type protection, framing restrictions, r
 
 Run `pnpm security:audit` when changing dependencies. CI retains the full dependency reports in its artifacts.
 
-Source 1.0.4 uses Vite 8.3.7 and its patched Rolldown dependency for
+Source 1.0.5 uses Vite 8.3.7 and its patched Rolldown dependency for
 [GHSA-p4f5-76q4-ffq7](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7).
 The advisory concerns development servers explicitly exposed to the network;
 it is not an exploit claim against the deployed production Worker. Keep the

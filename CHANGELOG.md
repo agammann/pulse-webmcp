@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5
+
+- Offer a separate search of fictional examples when a community search returns no cases. Preserve the query and filters when switching sources or reloading.
+
 ## 1.0.4
 
 - Update Vite from 8.2.4 to 8.3.7 with its patched Rolldown dependency for [GHSA-p4f5-76q4-ffq7](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7). The affected condition is a development server explicitly exposed to the network, not the deployed production Worker.
