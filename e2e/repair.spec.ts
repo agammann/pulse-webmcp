@@ -309,6 +309,9 @@ test('empty community search offers fictional examples with the same filters', a
   });
   const heading = page.locator('.results-heading h1');
   await expect(heading).toHaveText('1 repair case');
+  await expect(page.locator('.filter-panel').getByRole('status')).toHaveText(
+    'Current search · “analog-stick drift” · Game controllers · fixed · easy',
+  );
   await page.reload();
   await expect(heading).toHaveText('1 repair case');
   await expect(page.getByLabel('Record source')).toHaveValue('examples');

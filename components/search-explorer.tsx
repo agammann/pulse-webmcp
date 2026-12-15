@@ -33,12 +33,22 @@ export function SearchExplorer({
   const [category, setCategory] = useState(initial.category);
   const [outcome, setOutcome] = useState(initial.outcome);
   const [difficulty, setDifficulty] = useState(initial.difficulty);
+  const [applied, setApplied] = useState(initial);
+  const summary = [
+    applied.query.trim() && `“${applied.query.trim()}”`,
+    applied.category,
+    applied.outcome.replaceAll('_', ' '),
+    applied.difficulty,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const [results, setResults] = useState<RepairSearchResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const runSearch = useCallback(async (filters: Filters, updateUrl = true) => {
     const request = ++requestId.current;
+    setApplied(filters);
     setLoading(true);
     setResults([]);
     setError('');
@@ -111,6 +121,9 @@ export function SearchExplorer({
             <option value="all">All records</option>
           </select>
         </label>
+        <small role="status" style={{ overflowWrap: 'anywhere' }}>
+          {summary ? `Current search · ${summary}` : 'All cases in this source'}
+        </small>
         <label>
           Category
           <select
