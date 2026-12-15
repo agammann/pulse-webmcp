@@ -47,6 +47,12 @@ export function RepairCard({
           <span key={symptom}>{symptom}</span>
         ))}
       </div>
+      {'ranking_reasons' in repair && (
+        <p className="ranking-reasons">
+          <strong>Why this rank</strong> ·{' '}
+          {repair.ranking_reasons.join(' · ') || 'No ranking points'}
+        </p>
+      )}
       <div className="repair-evidence-row">
         <span>
           <CheckCircle2 />

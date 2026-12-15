@@ -79,6 +79,7 @@ export type RepairCase = {
 
 export type RepairSearchResult = RepairCase & {
   relevance: number;
+  ranking_reasons: string[];
   evidence: {
     symptom_reports: number;
     attempts: number;

@@ -938,6 +938,12 @@ h1 span {
   color: var(--muted-foreground);
   font-size: 0.61rem;
 }
+.ranking-reasons {
+  margin: 14px 0 0;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
 .repair-evidence-row {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

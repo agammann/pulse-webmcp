@@ -355,9 +355,20 @@ test('newcomer drift search separates practice from built-in cases', async ({
   await expect(
     cards.getByText('Left analog stick drifts upward during gameplay'),
   ).toBeVisible();
+  await expect(cards.first()).toContainText(
+    'Character walks right without input',
+  );
+  await expect(cards.first().locator('.ranking-reasons')).toHaveText(
+    'Why this rank · Matched “drift” (+9) · Fixed outcome (+12) · 20 “worked for me” votes (capped) (+16)',
+  );
+  await expect(cards.nth(1).locator('.ranking-reasons')).toHaveText(
+    'Why this rank · Matched “drift” (+9) · Fixed outcome (+12) · 12 “worked for me” votes (+12)',
+  );
   await expect(cards.filter({ hasText: description })).toHaveCount(0);
   await page.getByLabel('Record source').selectOption('examples-practice');
-  await expect(cards.filter({ hasText: description }).first()).toBeVisible();
+  await expect(
+    cards.filter({ hasText: description }).first().locator('.ranking-reasons'),
+  ).toHaveText('Why this rank · Full phrase match (+45)');
   await page.reload();
   await expect(cards.filter({ hasText: description }).first()).toBeVisible();
   await page.goto('/repairs?source=examples');

@@ -67,27 +67,45 @@ export function rankRepairCases(
       const haystackTerms = new Set(
         haystack.split(/[^a-z0-9-]+/).filter(Boolean),
       );
-      const queryMatches = queryTerms.filter((term) =>
-        haystackTerms.has(term),
-      ).length;
-      let relevance =
-        item.outcome?.outcome === 'fixed'
-          ? 12
-          : item.outcome?.outcome === 'improved'
-            ? 6
-            : 0;
-      if (query) relevance += haystack.includes(query) ? 45 : queryMatches * 9;
-      if (model && item.model.toLowerCase() === model) relevance += 35;
-      if (brand && item.brand.toLowerCase().includes(brand)) relevance += 18;
+      const matches = queryTerms.filter((term) => haystackTerms.has(term));
+      const ranking_reasons: string[] = [];
+      let relevance = 0;
+      function addPoints(label: string, points: number) {
+        relevance += points;
+        ranking_reasons.push(`${label} (+${points})`);
+      }
+
+      if (query && haystack.includes(query)) addPoints('Full phrase match', 45);
+      else if (matches.length)
+        addPoints(`Matched “${matches.join('”, “')}”`, matches.length * 9);
+      if (model && item.model.toLowerCase() === model)
+        addPoints('Exact model match', 35);
+      if (brand && item.brand.toLowerCase().includes(brand))
+        addPoints('Brand match', 18);
       if (category && item.category.toLowerCase().includes(category))
-        relevance += 14;
+        addPoints('Category match', 14);
       if (
         symptom &&
         item.symptoms.some((value) => value.toLowerCase().includes(symptom))
       )
-        relevance += 22;
-      relevance += Math.min(16, item.votes.worked_for_me);
-      return { ...item, relevance, evidence: evidenceFor(item), queryMatches };
+        addPoints('Symptom match', 22);
+      if (item.outcome?.outcome === 'fixed') addPoints('Fixed outcome', 12);
+      if (item.outcome?.outcome === 'improved')
+        addPoints('Improved outcome', 6);
+      const votes = item.votes.worked_for_me;
+      const feedback = Math.min(16, votes);
+      if (feedback)
+        addPoints(
+          `${votes} “worked for me” ${votes === 1 ? 'vote' : 'votes'}${votes > feedback ? ' (capped)' : ''}`,
+          feedback,
+        );
+      return {
+        ...item,
+        relevance,
+        ranking_reasons,
+        evidence: evidenceFor(item),
+        queryMatches: matches.length,
+      };
     })
     .filter(
       (item) =>
