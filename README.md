@@ -10,7 +10,7 @@ Source release **1.0.5** keeps search filters when you switch to fictional examp
 
 ## Use it
 
-1. Search community cases by product, symptom, outcome, or difficulty. Switch **Record source** to **Examples / practice** to explore fictional records.
+1. Search community cases by product, symptom, outcome, or difficulty. Choose **Fictional examples** for the built-in cases or **Examples / practice** to include public practice records.
 2. Choose **Start a Repair**. Describe the object and the observed problem, then select its safety classification. Select **practice case** when trying fictional data.
 3. Open the case. Use **Continue this case** to propose a check, record an observation, and document an attempt and its parts/cost.
 4. Record the outcome, total cost in USD, whole minutes spent, and notes. Failures and professional-service decisions are useful outcomes too. Saving an outcome replaces the previous outcome; checks and attempts remain.

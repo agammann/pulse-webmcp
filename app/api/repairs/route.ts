@@ -14,6 +14,11 @@ export async function GET(request: Request) {
     )
       throw new ValidationError('Invalid record source.');
     if (
+      filters.collection !== undefined &&
+      (filters.source !== 'examples' || filters.collection !== 'seed')
+    )
+      throw new ValidationError('Invalid example collection.');
+    if (
       filters.limit &&
       (!Number.isInteger(Number(filters.limit)) ||
         Number(filters.limit) < 1 ||

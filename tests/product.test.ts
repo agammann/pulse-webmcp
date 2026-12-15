@@ -32,6 +32,26 @@ void test('examples are an explicit search source and recorded cost is not a mad
   assert.ok(result);
   assert.equal(result.evidence.recorded_cost, `$${result.outcome?.cost}`);
 });
+void test('curated examples exclude verification and practice before ranking and limiting', () => {
+  const lookup = seedCases[0];
+  const legacy = { ...lookup, id: 'MS-FF8FKZ' };
+  const practice = { ...lookup, id: 'MS-PRACTICE' };
+  const cases = [legacy, practice, lookup];
+  const filters = { source: 'examples', query: 'analog-stick drift' };
+  const curated = rankRepairCases(cases, {
+    ...filters,
+    collection: 'seed',
+    limit: 1,
+  });
+  assert.deepEqual(
+    curated.map(({ id }) => id),
+    [lookup.id],
+  );
+  assert.equal(rankRepairCases(cases, filters).length, cases.length);
+  assert.equal(rankRepairCases(cases, { source: 'community' }).length, 0);
+  assert.deepEqual(rankRepairCases([], { ...filters, collection: 'seed' }), []);
+});
+
 void test('practice flag and integer time are validated', () => {
   const input = { ...seedCases[0], practice: true };
   assert.equal(parseCreateCase(input).practice, true);

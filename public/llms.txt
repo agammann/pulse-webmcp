@@ -4,7 +4,7 @@ Public repair journals with manual forms and ten WebMCP tools.
 
 - [Start a case](https://pulse.alx21.chatgpt.site/repair/new)
 - [Community search](https://pulse.alx21.chatgpt.site/repairs)
-- [Fictional examples and practice](https://pulse.alx21.chatgpt.site/repairs?source=examples)
+- [Fictional examples](https://pulse.alx21.chatgpt.site/repairs?source=examples)
 - [Reported statistics](https://pulse.alx21.chatgpt.site/dashboard)
 - [WebMCP guide](https://pulse.alx21.chatgpt.site/webmcp)
 - [Source](https://github.com/agammann/pulse-webmcp)

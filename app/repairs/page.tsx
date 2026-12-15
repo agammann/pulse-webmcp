@@ -15,7 +15,7 @@ export default async function RepairsPage({
     query: typeof query === 'string' ? query : '',
     source:
       typeof source === 'string' &&
-      ['community', 'examples', 'all'].includes(source)
+      ['community', 'examples', 'examples-practice', 'all'].includes(source)
         ? source
         : 'community',
     category: categories.find((value) => value === category) ?? '',

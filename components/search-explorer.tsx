@@ -53,6 +53,10 @@ export function SearchExplorer({
         url.searchParams.delete(key);
       }
     }
+    // Keep existing example links curated and the shared API's inclusive default.
+    if (filters.source === 'examples') params.set('collection', 'seed');
+    if (filters.source === 'examples-practice')
+      params.set('source', 'examples');
     try {
       if (updateUrl) window.history.replaceState(window.history.state, '', url);
       const response = await fetch(`/api/repairs?${params}`);
@@ -102,7 +106,8 @@ export function SearchExplorer({
             onChange={(event) => changeSource(event.target.value)}
           >
             <option value="community">Community cases</option>
-            <option value="examples">Examples / practice</option>
+            <option value="examples">Fictional examples</option>
+            <option value="examples-practice">Examples / practice</option>
             <option value="all">All records</option>
           </select>
         </label>

@@ -4,7 +4,7 @@
 
 Create a case with the practice checkbox selected. Add a diagnostic check, record its observation, record an attempt, and save an outcome with notes. Reload, verify every field, and download its JSON export. Open the case in a separate browser profile: it stays readable, but editing is unavailable. The original browser retains editing access while its cookie remains.
 
-Practice and seeded examples are public fictional records. They appear under **Examples / practice** and do not increase community totals. A professional-recommended practice case should omit the proposed-check form and reject that write on the server while still accepting a reported outcome.
+Practice and seeded examples are public fictional records. Only built-in cases appear under **Fictional examples**. Both appear under **Examples / practice** (also the WebMCP `examples` source) and do not increase community totals. A professional-recommended practice case should omit the proposed-check form and reject that write on the server while still accepting a reported outcome.
 
 ## Native WebMCP
 

@@ -341,6 +341,27 @@ test('empty community search offers fictional examples with the same filters', a
   await expect(examples).toBeVisible();
 });
 
+test('newcomer drift search separates practice from built-in cases', async ({
+  page,
+}) => {
+  const description = 'Fictional verification run for analog-stick drift';
+  await create(page, { problem_description: description });
+  await page.goto('/repairs?query=analog-stick+drift');
+  await page.getByRole('button', { name: 'Search fictional examples' }).click();
+  const cards = page.locator('.repair-card');
+  await expect(
+    cards.getByText('Left analog stick drifts upward during gameplay'),
+  ).toBeVisible();
+  await expect(cards.filter({ hasText: description })).toHaveCount(0);
+  await page.getByLabel('Record source').selectOption('examples-practice');
+  await expect(cards.filter({ hasText: description }).first()).toBeVisible();
+  await page.reload();
+  await expect(cards.filter({ hasText: description }).first()).toBeVisible();
+  await page.goto('/repairs?source=examples');
+  await expect(cards.first()).toBeVisible();
+  await expect(cards.filter({ hasText: description })).toHaveCount(0);
+});
+
 test('statistics exclude practice and example data, search never substitutes examples on failure', async ({
   page,
 }) => {

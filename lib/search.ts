@@ -1,4 +1,7 @@
 import type { RepairCase, RepairSearchResult } from './domain.ts';
+import { seedCases } from './seed-data.ts';
+
+const exampleIds = new Set(seedCases.map(({ id }) => id));
 
 const evidenceFor = (item: RepairCase) => ({
   symptom_reports: 1,
@@ -45,7 +48,8 @@ export function rankRepairCases(
       filters.source === 'community'
         ? !item.demo_record
         : filters.source === 'examples'
-          ? item.demo_record
+          ? item.demo_record &&
+            (filters.collection !== 'seed' || exampleIds.has(item.id))
           : true,
     )
     .map((item) => {
