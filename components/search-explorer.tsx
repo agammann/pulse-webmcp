@@ -121,9 +121,9 @@ export function SearchExplorer({
             <option value="all">All records</option>
           </select>
         </label>
-        <small role="status" style={{ overflowWrap: 'anywhere' }}>
+        <output style={{ fontSize: '80%', overflowWrap: 'anywhere' }}>
           {summary ? `Current search · ${summary}` : 'All cases in this source'}
-        </small>
+        </output>
         <label>
           Category
           <select
