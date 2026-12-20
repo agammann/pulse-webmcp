@@ -352,17 +352,17 @@ test('newcomer drift search separates practice from built-in cases', async ({
   await page.goto('/repairs?query=analog-stick+drift');
   await page.getByRole('button', { name: 'Search fictional examples' }).click();
   const cards = page.locator('.repair-card');
-  await expect(
-    cards.getByText('Left analog stick drifts upward during gameplay'),
-  ).toBeVisible();
   await expect(cards.first()).toContainText(
+    'Left analog stick drifts upward during gameplay',
+  );
+  await expect(cards.nth(1)).toContainText(
     'Character walks right without input',
   );
   await expect(cards.first().locator('.ranking-reasons')).toHaveText(
-    'Why this rank · Matched “drift” (+9) · Fixed outcome (+12) · 20 “worked for me” votes (capped) (+16)',
+    'Why this rank · Matched “analog”, “stick”, “drift” (+27) · Fixed outcome (+12) · 12 “worked for me” votes (+12)',
   );
   await expect(cards.nth(1).locator('.ranking-reasons')).toHaveText(
-    'Why this rank · Matched “drift” (+9) · Fixed outcome (+12) · 12 “worked for me” votes (+12)',
+    'Why this rank · Matched “stick”, “drift” (+18) · Fixed outcome (+12) · 20 “worked for me” votes (capped) (+16)',
   );
   await expect(cards.filter({ hasText: description })).toHaveCount(0);
   await page.getByLabel('Record source').selectOption('examples-practice');

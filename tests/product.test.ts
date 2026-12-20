@@ -32,6 +32,28 @@ void test('examples are an explicit search source and recorded cost is not a mad
   assert.ok(result);
   assert.equal(result.evidence.recorded_cost, `$${result.outcome?.cost}`);
 });
+void test('search normalizes punctuation and limits partial matches to model identifiers', () => {
+  const search = (query: string) =>
+    rankRepairCases(seedCases, { source: 'examples', query });
+  const drift = search('stick drift');
+  assert.equal(drift.length, 4);
+  assert.deepEqual(search('stick-drift'), drift);
+  assert.deepEqual(search('joy con'), search('Joy-Con'));
+  const models = rankRepairCases(seedCases, {
+    source: 'examples',
+    model: 'CFI-ZCT',
+  }).map(({ id }) => id);
+  assert.equal(models.length, 2);
+  for (const query of ['CFI-ZCT', 'cfi zct', 'CFIZCT', 'ZCT1']) {
+    assert.deepEqual(
+      search(query).map(({ id }) => id),
+      models,
+    );
+  }
+  for (const query of ['---', 'a', 'CF', 'drif', 'mast']) {
+    assert.deepEqual(search(query), []);
+  }
+});
 void test('curated examples exclude verification and practice before ranking and limiting', () => {
   const lookup = seedCases[0];
   const legacy = { ...lookup, id: 'MS-FF8FKZ' };

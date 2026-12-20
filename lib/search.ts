@@ -3,6 +3,26 @@ import { seedCases } from './seed-data.ts';
 
 const exampleIds = new Set(seedCases.map(({ id }) => id));
 
+const normalize = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+// Restrict substring matching to model codes, leaving ordinary words intact.
+function matchesModelCode(model: string, query: string) {
+  return (
+    query.length >= 3 &&
+    model
+      .split(/\s+/)
+      .some(
+        (part) =>
+          /\d/.test(part) &&
+          normalize(part).replaceAll(' ', '').includes(query),
+      )
+  );
+}
+
 const evidenceFor = (item: RepairCase) => ({
   symptom_reports: 1,
   attempts: item.attempt_count ?? item.repair_attempts.length,
@@ -20,9 +40,10 @@ export function rankRepairCases(
   cases: RepairCase[],
   filters: Record<string, string | number | undefined>,
 ): RepairSearchResult[] {
-  const query = String(filters.query ?? '')
-    .toLowerCase()
-    .trim();
+  const rawQuery = String(filters.query ?? '').trim();
+  const query = normalize(rawQuery);
+  const compactQuery = query.replaceAll(' ', '');
+  if (rawQuery && compactQuery.length < 2) return [];
   const category = String(filters.category ?? '')
     .toLowerCase()
     .trim();
@@ -42,7 +63,7 @@ export function rankRepairCases(
     .toLowerCase()
     .trim();
   const limit = Math.min(50, Math.max(1, Number(filters.limit ?? 20)));
-  const queryTerms = query.split(/[^a-z0-9-]+/).filter(Boolean);
+  const queryTerms = query.split(' ').filter(Boolean);
   return cases
     .filter((item) =>
       filters.source === 'community'
@@ -53,7 +74,7 @@ export function rankRepairCases(
           : true,
     )
     .map((item) => {
-      const haystack = [
+      const fields = [
         item.category,
         item.brand,
         item.model,
@@ -61,12 +82,12 @@ export function rankRepairCases(
         item.problem_description,
         ...item.symptoms,
         item.outcome?.final_fix ?? '',
-      ]
-        .join(' ')
-        .toLowerCase();
-      const haystackTerms = new Set(
-        haystack.split(/[^a-z0-9-]+/).filter(Boolean),
-      );
+      ];
+      const haystack = normalize(fields.join(' '));
+      const haystackTerms = new Set(haystack.split(' '));
+      const phraseMatch =
+        ` ${haystack} `.includes(` ${query} `) ||
+        matchesModelCode(item.model, compactQuery);
       const matches = queryTerms.filter((term) => haystackTerms.has(term));
       const ranking_reasons: string[] = [];
       let relevance = 0;
@@ -75,7 +96,7 @@ export function rankRepairCases(
         ranking_reasons.push(`${label} (+${points})`);
       }
 
-      if (query && haystack.includes(query)) addPoints('Full phrase match', 45);
+      if (query && phraseMatch) addPoints('Full phrase match', 45);
       else if (matches.length)
         addPoints(`Matched “${matches.join('”, “')}”`, matches.length * 9);
       if (model && item.model.toLowerCase() === model)
@@ -104,12 +125,12 @@ export function rankRepairCases(
         relevance,
         ranking_reasons,
         evidence: evidenceFor(item),
-        queryMatches: matches.length,
+        queryMatches: phraseMatch || matches.length > 0,
       };
     })
     .filter(
       (item) =>
-        (!query || item.queryMatches > 0) &&
+        (!query || item.queryMatches) &&
         (!category || item.category.toLowerCase().includes(category)) &&
         (!brand || item.brand.toLowerCase().includes(brand)) &&
         (!model || item.model.toLowerCase().includes(model)) &&
