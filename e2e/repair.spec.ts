@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
+import { seedCases } from '../lib/seed-data';
 import { MAX_JSON_BODY_BYTES } from '../lib/validation';
 
 const caseInput = {
@@ -267,6 +268,22 @@ test('professional cases stay readable, reject diagnostic proposals and accept r
   await expect(
     page.getByText('1. Propose a diagnostic check', { exact: true }),
   ).toHaveCount(0);
+});
+
+test('search cards distinguish zero minutes from a missing outcome', async ({
+  page,
+}) => {
+  const repairs = [
+    { ...seedCases[0], outcome: { ...seedCases[0].outcome, time_minutes: 0 } },
+    { ...seedCases[1], outcome: null },
+  ];
+  await page.route('**/api/repairs?**', (route) =>
+    route.fulfill({ json: { repairs } }),
+  );
+  await page.goto('/repairs?source=examples');
+  const cards = page.locator('.repair-card');
+  await expect(cards.first()).toContainText('0 min');
+  await expect(cards.last()).toContainText('— min');
 });
 
 test('empty community search offers fictional examples with the same filters', async ({

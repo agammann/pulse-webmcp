@@ -68,7 +68,10 @@ export function RepairCard({
         </span>
         <span>
           <Clock3 />
-          <strong>{evidence.recorded_time_minutes || '—'}</strong> min
+          <strong>
+            {repair.outcome ? evidence.recorded_time_minutes : '—'}
+          </strong>{' '}
+          min
         </span>
         <span>
           <Coins />
