@@ -224,7 +224,26 @@ export async function allCases(): Promise<RepairCase[]> {
 export async function searchRepairs(
   filters: Record<string, string | number | undefined>,
 ): Promise<RepairSearchResult[]> {
-  return rankRepairCases(await allCases(), { source: 'community', ...filters });
+  const cases = await allCases();
+  // Keep journal text out of the compact case summaries returned to callers.
+  const history = new Map<string, string[]>();
+  if (String(filters.query ?? '').trim()) {
+    const rows = await getD1()
+      .prepare(`
+        SELECT repair_case_id, test || ' ' || COALESCE(observed_result, '') AS detail
+        FROM diagnostic_steps
+        UNION ALL
+        SELECT repair_case_id, repair_description || ' ' || parts_used
+        FROM repair_attempts
+      `)
+      .all<{ repair_case_id: string; detail: string }>();
+    for (const { repair_case_id, detail } of rows.results) {
+      const entries = history.get(repair_case_id) ?? [];
+      entries.push(detail);
+      history.set(repair_case_id, entries);
+    }
+  }
+  return rankRepairCases(cases, { source: 'community', ...filters }, history);
 }
 
 export async function getRepairCase(id: string): Promise<RepairCase | null> {

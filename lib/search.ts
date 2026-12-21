@@ -40,6 +40,7 @@ const evidenceFor = (item: RepairCase) => ({
 export function rankRepairCases(
   cases: RepairCase[],
   filters: Record<string, string | number | undefined>,
+  history?: ReadonlyMap<string, string[]>,
 ): RepairSearchResult[] {
   const rawQuery = String(filters.query ?? '').trim();
   const query = normalize(rawQuery);
@@ -83,6 +84,12 @@ export function rankRepairCases(
         item.problem_description,
         ...item.symptoms,
         item.outcome?.final_fix ?? '',
+        ...(history?.get(item.id) ?? []),
+        ...item.diagnostic_steps.flatMap((step) => [step.test, step.observed_result]),
+        ...item.repair_attempts.flatMap((attempt) => [
+          attempt.repair_description,
+          ...attempt.parts_used,
+        ]),
       ];
       const haystack = normalize(fields.join(' '));
       const haystackTerms = new Set(haystack.split(' '));

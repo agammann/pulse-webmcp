@@ -589,3 +589,20 @@ test('create route rejects oversized JSON before parsing', async ({ page }) => {
   });
   expect(response.status()).toBe(413);
 });
+
+test('search finds checks, observations and parts without returning full journals', async ({ request }) => {
+  for (const [query, id] of [
+    ['touching', 'MS-1001'],
+    ['discontinuity', 'MS-1003'],
+    ['solder', 'MS-1002'],
+  ]) {
+    const response = await request.get('/api/repairs', {
+      params: { source: 'examples', collection: 'seed', query },
+    });
+    expect(response.ok()).toBeTruthy();
+    const { repairs } = await response.json();
+    expect(repairs).toContainEqual(expect.objectContaining({
+      id, diagnostic_steps: [], repair_attempts: [],
+    }));
+  }
+});
