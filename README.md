@@ -4,6 +4,8 @@
 
 [Open Pulse](https://pulse.alx21.chatgpt.site/) · [Browse examples](https://pulse.alx21.chatgpt.site/repairs?source=examples) · [Start a repair](https://pulse.alx21.chatgpt.site/repair/new) · [Agent guide](WEBMCP_TESTING.md)
 
+[Compare two fictional stick-drift repairs](https://pulse.alx21.chatgpt.site/repairs?source=examples&query=CFI-ZCT) for the same DualSense model. Both cases report a fix. One took **24 minutes and $8**, the other **52 minutes and $14**.
+
 Source release **1.0.5** keeps search filters when you switch to fictional examples. See [source downloads](https://github.com/agammann/pulse-webmcp/releases/tag/v1.0.5) and [stability and recovery](docs/STABILITY.md).
 
 ![Pulse repair journal](docs/pulse-desktop.png)
