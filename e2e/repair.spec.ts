@@ -393,6 +393,15 @@ test('newcomer drift search separates practice from built-in cases', async ({
   await expect(cards.filter({ hasText: description })).toHaveCount(0);
 });
 
+test('empty search parameters cannot bypass source and limit validation', async ({
+  request,
+}) => {
+  for (const query of ['source=', 'limit=']) {
+    const response = await request.get('/api/repairs?' + query);
+    expect(response.status()).toBe(400);
+  }
+});
+
 test('statistics exclude practice and example data, search never substitutes examples on failure', async ({
   page,
 }) => {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.6
+
+- Separate built-in fictional examples from the combined examples and practice view. Keep the WebMCP examples source inclusive.
+- Show applied search filters and explain each result's rank. Match punctuation variants, partial model codes and Unicode search terms. Reject empty source and limit parameters.
+- Show zero minutes on search cards for recorded zero-time outcomes and a dash for missing outcomes.
+
 ## 1.0.5
 
 - Offer a separate search of fictional examples when a community search returns no cases. Preserve the query and filters when switching sources or reloading.

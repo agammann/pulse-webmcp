@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const filters = Object.fromEntries(url.searchParams.entries());
     if (
-      filters.source &&
+      filters.source !== undefined &&
       !['community', 'examples', 'all'].includes(filters.source)
     )
       throw new ValidationError('Invalid record source.');
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     )
       throw new ValidationError('Invalid example collection.');
     if (
-      filters.limit &&
+      filters.limit !== undefined &&
       (!Number.isInteger(Number(filters.limit)) ||
         Number(filters.limit) < 1 ||
         Number(filters.limit) > 50)

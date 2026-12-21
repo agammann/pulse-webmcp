@@ -54,6 +54,14 @@ void test('search normalizes punctuation and limits partial matches to model ide
     assert.deepEqual(search(query), []);
   }
 });
+void test('search keeps non-Latin terms and matches equivalent accented text', () => {
+  const item = { ...seedCases[0], product_name: '電池', brand: 'Café' };
+  const search = (query: string) => rankRepairCases([item], { query });
+  assert.equal(search('電池').length, 1);
+  assert.equal(search('電源').length, 0);
+  assert.equal(search('CAFE\u0301').length, 1);
+  assert.equal(search('caf').length, 0);
+});
 void test('curated examples exclude verification and practice before ranking and limiting', () => {
   const lookup = seedCases[0];
   const legacy = { ...lookup, id: 'MS-FF8FKZ' };

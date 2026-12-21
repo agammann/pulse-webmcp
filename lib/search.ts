@@ -6,7 +6,8 @@ const exampleIds = new Set(seedCases.map(({ id }) => id));
 const normalize = (text: string) =>
   text
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .normalize('NFC')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
     .trim();
 
 // Restrict substring matching to model codes, leaving ordinary words intact.
