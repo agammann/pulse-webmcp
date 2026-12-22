@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7
+
+- Search now finds checks, observations, repair attempts and parts in a journal. Results still show compact summaries.
+
 ## 1.0.6
 
 - Separate built-in fictional examples from the combined examples and practice view. Keep the WebMCP examples source inclusive.
