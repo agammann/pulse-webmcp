@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
 import { HomeStatistics } from '@/components/home-statistics';
 import {
@@ -58,7 +59,7 @@ export default function Home() {
             Pulse exposes structured repair tools directly through WebMCP.
           </div>
 
-          <p><a className="underline" href="/practice.html">Try a private guided practice repair</a></p>
+          <p><Link className="underline" href="/practice.html" prefetch={false}>Try a private guided practice repair</Link></p>
           <HomeStatistics />
         </div>
 
