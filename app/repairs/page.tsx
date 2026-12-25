@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { DIFFICULTIES, OUTCOMES } from '@/lib/domain';
 import { seedCases } from '@/lib/seed-data';
 import { SiteHeader } from '@/components/site-header';
@@ -36,6 +37,10 @@ export default async function RepairsPage({
           Search structured repair trails across products, symptoms, diagnostic
           tests, attempted fixes, and outcomes.
         </p>
+        <div className="practice-entry">
+          <Link href="/practice.html" prefetch={false}>Try a private guided practice repair</Link>
+          <span>Learn the workflow with fictional data; nothing is published.</span>
+        </div>
       </section>
       <SearchExplorer
         key={JSON.stringify(initial)}

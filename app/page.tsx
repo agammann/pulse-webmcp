@@ -59,7 +59,10 @@ export default function Home() {
             Pulse exposes structured repair tools directly through WebMCP.
           </div>
 
-          <p><Link className="underline" href="/practice.html" prefetch={false}>Try a private guided practice repair</Link></p>
+          <div className="practice-entry">
+            <Link href="/practice.html" prefetch={false}>Try a private guided practice repair</Link>
+            <span>Fictional repair journal · nothing is published.</span>
+          </div>
           <HomeStatistics />
         </div>
 

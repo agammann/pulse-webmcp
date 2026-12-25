@@ -271,6 +271,29 @@ h1 span {
   color: var(--muted-foreground);
   font-size: 0.76rem;
 }
+.practice-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 20px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.practice-entry a {
+  display: inline-block;
+  padding: 12px 16px;
+  border: 2px solid var(--foreground);
+  border-radius: 8px;
+  color: var(--foreground);
+  font-weight: 680;
+  text-decoration: none;
+}
+.practice-entry a:hover,
+.practice-entry a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .connection-note strong {
   color: var(--foreground);
 }
@@ -652,7 +675,7 @@ h1 span {
   max-width: 1050px;
   font-size: clamp(3.2rem, 6.5vw, 6.9rem);
 }
-.page-intro > p:last-child {
+.page-intro > p:not(.eyebrow) {
   max-width: 680px;
   color: var(--muted-foreground);
   line-height: 1.65;
