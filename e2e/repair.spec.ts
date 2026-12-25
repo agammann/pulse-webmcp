@@ -606,3 +606,17 @@ test('search finds checks, observations and parts without returning full journal
     }));
   }
 });
+
+test('private guided repair records a local outcome and publishes nothing', async ({page}) => {
+  await page.goto('/');
+  await page.getByRole('link', {name: 'Try a private guided practice repair'}).click();
+  const mutations: string[] = [];
+  page.on('request', request => {if (request.method() !== 'GET') mutations.push(request.url())});
+  await page.getByRole('button', {name: 'Record problem'}).click();
+  await page.getByRole('button', {name: 'Record observation'}).click();
+  await page.getByLabel('Verification outcome').selectOption('Resolved in fictional check');
+  await page.getByRole('button', {name: 'Finish practice repair'}).click();
+  await expect(page.locator('#report')).toContainText('Resolved in fictional check');
+  await expect(page.locator('#report')).toContainText('Nothing published');
+  expect(mutations).toEqual([]);
+});
