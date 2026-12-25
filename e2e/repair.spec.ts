@@ -612,7 +612,7 @@ test('private guided repair records a local outcome and publishes nothing', asyn
   await expect(page.getByRole('link', {name: 'Try a private guided practice repair'})).toBeVisible();
   await page.goto('/repairs?source=examples&query=CFI-ZCT');
   await page.getByRole('link', {name: 'Try a private guided practice repair'}).click();
-  await expect(page).toHaveURL(/\/practice\.html$/);
+  await expect(page).toHaveURL(/\/practice(?:\.html)?$/);
   const mutations: string[] = [];
   page.on('request', request => {if (request.method() !== 'GET') mutations.push(request.url())});
   await page.getByRole('button', {name: 'Record problem'}).click();
