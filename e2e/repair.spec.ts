@@ -102,6 +102,16 @@ test('ordinary browser completes the full journal, reloads saved evidence and ex
   await expect(page.locator('.timeline')).toContainText(
     'smaller clip fit correctly',
   );
+  // Correct only the cost, leaving all other fields on their saved values.
+  await expect(
+    page.getByRole('combobox', { name: 'Outcome', exact: true }),
+  ).toHaveValue('fixed');
+  await page.getByLabel('Total cost (USD)', { exact: true }).fill('2.50');
+  const correction = page.waitForResponse((response) =>
+    response.url().endsWith('/outcome'),
+  );
+  await page.getByRole('button', { name: 'Save outcome' }).click();
+  expect((await correction).ok()).toBe(true);
   await page.reload();
   await expect(page.locator('.timeline')).toContainText(
     'This is not a real repair report.',
@@ -115,7 +125,13 @@ test('ordinary browser completes the full journal, reloads saved evidence and ex
     `${new URL(page.url()).pathname.replace('/repairs/', '/api/repairs/')}/export`,
   );
   const exported = await result.json();
-  expect(exported.repair.outcome.cost).toBe(2);
+  expect(exported.repair.outcome).toMatchObject({
+    outcome: 'fixed',
+    final_fix: 'Fictional example: smaller clip fit correctly.',
+    cost: 2.5,
+    time_minutes: 5,
+    notes: 'This is not a real repair report.',
+  });
   expect(exported.repair.demo_record).toBe(true);
   expect(exported.repair.diagnostic_steps[0].status).toBe('completed');
   expect(errors).toEqual([]);
@@ -590,7 +606,9 @@ test('create route rejects oversized JSON before parsing', async ({ page }) => {
   expect(response.status()).toBe(413);
 });
 
-test('search finds checks, observations and parts without returning full journals', async ({ request }) => {
+test('search finds checks, observations and parts without returning full journals', async ({
+  request,
+}) => {
   for (const [query, id] of [
     ['touching', 'MS-1001'],
     ['discontinuity', 'MS-1003'],
@@ -601,25 +619,41 @@ test('search finds checks, observations and parts without returning full journal
     });
     expect(response.ok()).toBeTruthy();
     const { repairs } = await response.json();
-    expect(repairs).toContainEqual(expect.objectContaining({
-      id, diagnostic_steps: [], repair_attempts: [],
-    }));
+    expect(repairs).toContainEqual(
+      expect.objectContaining({
+        id,
+        diagnostic_steps: [],
+        repair_attempts: [],
+      }),
+    );
   }
 });
 
-test('private guided repair records a local outcome and publishes nothing', async ({page}) => {
+test('private guided repair records a local outcome and publishes nothing', async ({
+  page,
+}) => {
   await page.goto('/');
-  await expect(page.getByRole('link', {name: 'Try a private guided practice repair'})).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Try a private guided practice repair' }),
+  ).toBeVisible();
   await page.goto('/repairs?source=examples&query=CFI-ZCT');
-  await page.getByRole('link', {name: 'Try a private guided practice repair'}).click();
+  await page
+    .getByRole('link', { name: 'Try a private guided practice repair' })
+    .click();
   await expect(page).toHaveURL(/\/practice(?:\.html)?$/);
   const mutations: string[] = [];
-  page.on('request', request => {if (request.method() !== 'GET') mutations.push(request.url())});
-  await page.getByRole('button', {name: 'Record problem'}).click();
-  await page.getByRole('button', {name: 'Record observation'}).click();
-  await page.getByLabel('Verification outcome').selectOption('Resolved in fictional check');
-  await page.getByRole('button', {name: 'Finish practice repair'}).click();
-  await expect(page.locator('#report')).toContainText('Resolved in fictional check');
+  page.on('request', (request) => {
+    if (request.method() !== 'GET') mutations.push(request.url());
+  });
+  await page.getByRole('button', { name: 'Record problem' }).click();
+  await page.getByRole('button', { name: 'Record observation' }).click();
+  await page
+    .getByLabel('Verification outcome')
+    .selectOption('Resolved in fictional check');
+  await page.getByRole('button', { name: 'Finish practice repair' }).click();
+  await expect(page.locator('#report')).toContainText(
+    'Resolved in fictional check',
+  );
   await expect(page.locator('#report')).toContainText('Nothing published');
   expect(mutations).toEqual([]);
 });
