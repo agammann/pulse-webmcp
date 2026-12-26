@@ -504,6 +504,7 @@ export async function recordRepairAttempt(
 export async function recordRepairOutcome(
   caseId: string,
   input: {
+    expected_outcome_id?: string | null;
     outcome: string;
     final_fix: string;
     cost: number;
@@ -515,16 +516,21 @@ export async function recordRepairOutcome(
   if (!(await getRepairCase(caseId))) return null;
   const now = new Date().toISOString();
   const db = getD1();
-  await db.batch([
-    db
-      .prepare('DELETE FROM repair_outcomes WHERE repair_case_id = ?')
-      .bind(caseId),
+  const nextId = crypto.randomUUID();
+  const expected = input.expected_outcome_id;
+  // D1 batches are atomic. Omitted IDs keep the legacy unconditional write.
+  // An explicit null requires that no outcome has been recorded yet.
+  // Migrated databases enforce one outcome per case via UNIQUE, so REPLACE
+  // handles them. The guarded DELETE also covers databases without that key.
+  const [inserted] = await db.batch([
     db
       .prepare(
-        'INSERT OR IGNORE INTO repair_outcomes (id, repair_case_id, outcome, final_fix, actual_cost, time_minutes, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        `INSERT OR REPLACE INTO repair_outcomes (id, repair_case_id, outcome, final_fix, actual_cost, time_minutes, notes, created_at)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?
+         WHERE ? = 1 OR (SELECT id FROM repair_outcomes WHERE repair_case_id = ?) IS ?`,
       )
       .bind(
-        crypto.randomUUID(),
+        nextId,
         caseId,
         input.outcome,
         input.final_fix,
@@ -532,13 +538,24 @@ export async function recordRepairOutcome(
         input.time_minutes,
         input.notes,
         now,
+        expected === undefined ? 1 : 0,
+        caseId,
+        expected ?? null,
       ),
     db
       .prepare(
-        'UPDATE repair_cases SET status = ?, updated_at = ? WHERE id = ?',
+        `DELETE FROM repair_outcomes WHERE repair_case_id = ? AND id <> ?
+         AND EXISTS (SELECT 1 FROM repair_outcomes WHERE id = ?)`,
       )
-      .bind(input.outcome, now, caseId),
+      .bind(caseId, nextId, nextId),
+    db
+      .prepare(
+        `UPDATE repair_cases SET status = ?, updated_at = ? WHERE id = ?
+         AND EXISTS (SELECT 1 FROM repair_outcomes WHERE id = ?)`,
+      )
+      .bind(input.outcome, now, caseId, nextId),
   ]);
+  if (!inserted.meta.changes) return 'conflict' as const;
   await logActivity(
     'record_repair_outcome',
     `Recorded ${input.outcome.replaceAll('_', ' ')} for ${caseId}`,

@@ -194,6 +194,12 @@ test('failed outcome writes preserve the draft and correcting an outcome preserv
   await expect(page.locator('.timeline')).toContainText(
     'Fictional first outcome.',
   );
+  const stale = await page.context().newPage();
+  await stale.goto(page.url());
+  await stale.getByText('4. Record or correct the outcome').click();
+  const cost = stale.getByLabel('Total cost (USD)', { exact: true });
+  await expect(cost).toHaveValue('1');
+
   await conclusion.fill('Fictional corrected outcome.');
   await page.getByLabel('Total cost (USD)', { exact: true }).fill('3');
   await page.getByLabel('Time spent (whole minutes)').fill('4');
@@ -209,6 +215,21 @@ test('failed outcome writes preserve the draft and correcting an outcome preserv
   expect(saved.outcome.cost).toBe(3);
   expect(saved.diagnostic_steps).toHaveLength(1);
   expect(saved.repair_attempts).toHaveLength(1);
+
+  // A cost-only edit in the older tab must not revert the corrected outcome.
+  const activity = async () =>
+    (await (await page.request.get('/api/activity')).json()).activity;
+  const before = await activity();
+  await cost.fill('2.75');
+  const conflict = stale.waitForResponse((r) => r.url().endsWith('/outcome'));
+  await stale.getByRole('button', { name: 'Save outcome' }).click();
+  expect((await conflict).status()).toBe(409);
+  await expect(stale.getByRole('alert')).toContainText('saved outcome changed');
+  await expect(cost).toHaveValue('2.75');
+  const exported = await page.request.get(`/api/repairs/${repair.id}/export`);
+  expect((await exported.json()).repair).toEqual(saved);
+  expect(await activity()).toEqual(before);
+  await stale.close();
 });
 
 test('another browser can read but cannot change an owned case; repeat feedback counts once', async ({
