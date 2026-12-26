@@ -12,6 +12,7 @@ export function RepairEditor({
 }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [outcomeConflict, setOutcomeConflict] = useState('');
   async function submit(
     event: SyntheticEvent<HTMLFormElement, SubmitEvent>,
     action: string,
@@ -21,6 +22,10 @@ export function RepairEditor({
     const data: Record<string, unknown> = Object.fromEntries(
       new FormData(form),
     );
+    if (action === 'outcome') {
+      data.expected_outcome_id = repair.outcome?.id ?? null;
+      setOutcomeConflict('');
+    }
     for (const field of ['cost', 'estimated_cost', 'time_minutes'])
       if (field in data) data[field] = Number(data[field]);
     if ('parts_used' in data)
@@ -40,6 +45,10 @@ export function RepairEditor({
         repair: RepairCase;
         error?: string;
       };
+      if (action === 'outcome' && response.status === 409) {
+        setOutcomeConflict(result.error ?? 'The saved outcome has changed.');
+        return;
+      }
       if (!response.ok)
         throw new Error(result.error ?? 'Could not save this change.');
       saved(result.repair);
@@ -238,6 +247,7 @@ export function RepairEditor({
             />
           </label>
           {submitButton('Save outcome')}
+          {outcomeConflict && <p role="alert">{outcomeConflict}</p>}
         </form>
       </details>
     </section>

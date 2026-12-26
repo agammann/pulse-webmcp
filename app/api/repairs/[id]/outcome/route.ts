@@ -15,6 +15,15 @@ export async function POST(
     if (denied) return denied;
     const input = parseOutcome(await readJsonBody(request));
     const repair = await recordRepairOutcome(id, input);
+    if (repair === 'conflict')
+      return Response.json(
+        {
+          ok: false,
+          error:
+            'The saved outcome changed. Your edits are still here. Copy them before reloading to review the latest outcome.',
+        },
+        { status: 409 },
+      );
     if (!repair)
       return Response.json(
         { ok: false, error: 'Repair case not found.' },

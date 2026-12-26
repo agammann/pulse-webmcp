@@ -202,6 +202,10 @@ export const parseAttempt = (value: unknown) => {
 export const parseOutcome = (value: unknown) => {
   const body = bodyRecord(value);
   return {
+    expected_outcome_id:
+      body.expected_outcome_id == null
+        ? body.expected_outcome_id
+        : textField(body, 'expected_outcome_id', { max: 128 }),
     outcome: enumField(body, 'outcome', OUTCOMES),
     final_fix: textField(body, 'final_fix', { min: 2, max: 1000 }),
     cost: numberField(body, 'cost', { min: 0, max: 50000 }),
