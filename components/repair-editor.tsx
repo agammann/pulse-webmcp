@@ -43,7 +43,7 @@ export function RepairEditor({
       if (!response.ok)
         throw new Error(result.error ?? 'Could not save this change.');
       saved(result.repair);
-      form.reset();
+      if (action !== 'outcome') form.reset();
       setNotice('Saved to the public case.');
       window.dispatchEvent(
         new CustomEvent('pulse:mutated', {
@@ -174,7 +174,10 @@ export function RepairEditor({
       </details>
       <details>
         <summary>4. Record or correct the outcome</summary>
-        <form onSubmit={(e) => void submit(e, 'outcome')}>
+        <form
+          key={repair.outcome?.id}
+          onSubmit={(e) => void submit(e, 'outcome')}
+        >
           <p>
             Saving replaces the current outcome. Earlier diagnostic checks and
             attempts remain.
@@ -196,6 +199,7 @@ export function RepairEditor({
             Final fix or conclusion
             <textarea
               name="final_fix"
+              defaultValue={repair.outcome?.final_fix}
               minLength={2}
               maxLength={1000}
               required
@@ -205,6 +209,7 @@ export function RepairEditor({
             Total cost (USD)
             <input
               name="cost"
+              defaultValue={repair.outcome?.cost}
               type="number"
               min="0"
               max="50000"
@@ -216,6 +221,7 @@ export function RepairEditor({
             Time spent (whole minutes)
             <input
               name="time_minutes"
+              defaultValue={repair.outcome?.time_minutes}
               type="number"
               min="0"
               max="100000"
@@ -225,7 +231,11 @@ export function RepairEditor({
           </label>
           <label>
             Outcome notes
-            <textarea name="notes" maxLength={1000} />
+            <textarea
+              name="notes"
+              defaultValue={repair.outcome?.notes}
+              maxLength={1000}
+            />
           </label>
           {submitButton('Save outcome')}
         </form>
