@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.8
+
+- Practice a repair privately and retry failed searches and statistics requests.
+
 ## 1.0.7
 
 - Search now finds checks, observations, repair attempts and parts in a journal. Results still show compact summaries.
