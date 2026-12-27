@@ -18,6 +18,8 @@ Source release **1.0.7** explains search rankings and separates built-in example
 4. Record the outcome, total cost in USD, whole minutes spent, and notes. Failures and professional-service decisions are useful outcomes too. Saving an outcome replaces the previous outcome and keeps checks and attempts. If another tab saved a newer outcome, the editor keeps your draft and warns you. Copy your edits before reloading, then review the latest record.
 5. Reload to verify the saved evidence. Use **Export case JSON** for a readable copy of the journal. It does not contain the browser's edit credential and cannot restore editing access.
 
+If search is temporarily unavailable, Pulse labels earlier results from the same source as stale. Choose **Retry search** to use your current query and filters. On the homepage, **Retry statistics** reloads the totals without clearing your search. If the page itself returns HTTP 503 before Pulse loads, reload it later.
+
 Everything submitted is **public**. Avoid personal information and serial numbers. The browser that creates a case receives an opaque, HttpOnly edit cookie; the server stores only its hash. Keep the same browser profile and cookies to continue editing. Clearing cookies or moving to another device removes editing access. There is no account, recovery flow, edit-key export, or public delete action. Existing cases created before browser ownership was introduced remain readable without an edit-claim mechanism.
 
 Reading, searching, and exporting are public. Other visitors can leave self-reported feedback, counted once per feedback type per browser. This is not a verified identity or reputation system.

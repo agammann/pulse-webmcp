@@ -678,3 +678,122 @@ test('private guided repair records a local outcome and publishes nothing', asyn
   await expect(page.locator('#report')).toContainText('Nothing published');
   expect(mutations).toEqual([]);
 });
+
+const driftSearch = '/repairs?source=examples&query=CFI-ZCT';
+const searchApi = '/api/repairs?*';
+
+test('search recovers from HTML 503s with current filters and keyboard retry', async ({
+  page,
+  baseURL,
+}) => {
+  expect(baseURL).toMatch(/^http:\/\/(?:localhost|127\.0\.0\.1):\d+\/?$/);
+  const requests: URLSearchParams[] = [];
+  let offline = true;
+  await page.route(searchApi, (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('GET');
+    requests.push(new URL(request.url()).searchParams);
+    return offline
+      ? route.fulfill({
+          status: 503,
+          contentType: 'text/html',
+          body: '<h1>Proxy details</h1>',
+        })
+      : route.continue();
+  });
+  await page.goto(driftSearch);
+  const query = page.getByLabel('Search the repair memory');
+  const cards = page.locator('.repair-card');
+  const alert = page.getByRole('alert');
+  const retry = page.getByRole('button', { name: 'Retry search' });
+  await expect(alert).toContainText('temporarily');
+  await expect(query).toHaveValue('CFI-ZCT');
+  await expect(page.getByText(/Proxy details|No matching repair/)).toHaveCount(
+    0,
+  );
+  await expect(cards).toHaveCount(0);
+  expect(requests).toHaveLength(1);
+
+  offline = false;
+  await retry.press('Enter');
+  await expect(cards).toHaveCount(2);
+  await expect(alert).toHaveCount(0);
+  offline = true;
+  await query.fill('stick drift');
+  await page.getByLabel('Category').selectOption('Game controllers');
+  await page.getByLabel('Outcome').selectOption('fixed');
+  await page.getByLabel('Difficulty').selectOption('easy');
+  await query.press('Enter');
+  await expect(alert).toContainText('temporarily');
+  await expect(page.getByText(/stale/i)).toBeVisible();
+  await expect(cards).toHaveCount(2);
+  await expect(query).toHaveValue('stick drift');
+  await query.fill('DualSense');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(retry).toBeFocused();
+  expect(requests).toHaveLength(3);
+  offline = false;
+  await page.keyboard.press('Enter');
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText('Left analog stick');
+  await expect(page.getByText(/stale/i)).toHaveCount(0);
+  await expect(retry).toHaveCount(0);
+  expect(requests).toHaveLength(4);
+  expect(Object.fromEntries(requests[3])).toMatchObject({
+    query: 'DualSense',
+    category: 'Game controllers',
+    outcome: 'fixed',
+    difficulty: 'easy',
+    source: 'examples',
+    collection: 'seed',
+    limit: '50',
+  });
+  await expect(page).toHaveURL(/query=DualSense/);
+});
+
+test('search distinguishes rejected requests and malformed responses', async ({
+  page,
+  baseURL,
+}) => {
+  expect(baseURL).toMatch(/^http:\/\/(?:localhost|127\.0\.0\.1):\d+\/?$/);
+  for (const [status, body, message] of [
+    [400, '<p>Proxy details</p>', 'rejected'],
+    [200, '<p>Proxy details</p>', 'invalid response'],
+    [200, '{"repairs":[{}]}', 'invalid response'],
+  ] as const) {
+    await page.route(searchApi, (route) => route.fulfill({ status, body }), {
+      times: 1,
+    });
+    await page.goto(driftSearch);
+    await expect(page.getByRole('alert')).toContainText(message);
+    await expect(
+      page.getByText(/Proxy details|No matching repair|Retry search/),
+    ).toHaveCount(0);
+  }
+});
+
+test('a late 503 cannot replace a newer search', async ({ page, baseURL }) => {
+  expect(baseURL).toMatch(/^http:\/\/(?:localhost|127\.0\.0\.1):\d+\/?$/);
+  const pending = Promise.withResolvers<void>();
+  await page.route(
+    searchApi,
+    async (route) => {
+      await pending.promise;
+      await route.fulfill({ status: 503, body: 'Unavailable' });
+    },
+    { times: 1 },
+  );
+  const first = page.waitForRequest(searchApi);
+  await page.goto(driftSearch);
+  const request = await first;
+  const query = page.getByLabel('Search the repair memory');
+  await query.fill('1914');
+  await query.press('Enter');
+  const heading = page.locator('.results-heading h1');
+  await expect(heading).toHaveText('1 repair case');
+  pending.resolve();
+  await (await request.response())?.finished();
+  await expect(heading).toHaveText('1 repair case');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});

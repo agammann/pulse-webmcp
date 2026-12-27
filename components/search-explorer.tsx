@@ -10,7 +10,12 @@ import {
   X,
 } from 'lucide-react';
 import { RepairCard } from './repair-card';
-import type { RepairSearchResult } from '@/lib/domain';
+import {
+  OUTCOMES,
+  SAFETY_LEVELS,
+  type RepairCase,
+  type RepairSearchResult,
+} from '@/lib/domain';
 
 type Filters = {
   query: string;
@@ -19,6 +24,57 @@ type Filters = {
   difficulty: string;
   source: string;
 };
+
+const errors = {
+  temporary:
+    'Search is unavailable. Your connection or the service may be temporarily offline.',
+  rejected: 'The search request was rejected. Check your query and filters.',
+  invalid:
+    'Search returned an invalid response. Results could not be verified.',
+};
+
+// The card also supports plain cases without ranking or computed evidence.
+function canRenderCard(item: RepairCase | RepairSearchResult) {
+  return (
+    item &&
+    [
+      item.id,
+      item.category,
+      item.brand,
+      item.model,
+      item.product_name,
+      item.problem_description,
+    ].every((value) => typeof value === 'string') &&
+    typeof item.demo_record === 'boolean' &&
+    SAFETY_LEVELS.includes(item.safety_classification) &&
+    Array.isArray(item.symptoms) &&
+    item.symptoms.every((value) => typeof value === 'string') &&
+    (item.outcome === null || OUTCOMES.includes(item.outcome?.outcome)) &&
+    (!('ranking_reasons' in item) ||
+      (Array.isArray(item.ranking_reasons) &&
+        item.ranking_reasons.every((value) => typeof value === 'string'))) &&
+    ('evidence' in item
+      ? typeof item.evidence?.fixed === 'number' &&
+        typeof item.evidence.recorded_time_minutes === 'number' &&
+        typeof item.evidence.recorded_cost === 'string'
+      : Array.isArray(item.repair_attempts) &&
+        typeof item.votes?.worked_for_me === 'number' &&
+        (!item.outcome ||
+          (typeof item.outcome.time_minutes === 'number' &&
+            typeof item.outcome.cost === 'number')))
+  );
+}
+
+function describeSearch(applied: Filters) {
+  return [
+    applied.query.trim() && `“${applied.query.trim()}”`,
+    applied.category,
+    applied.outcome.replaceAll('_', ' '),
+    applied.difficulty,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 export function SearchExplorer({
   initial,
@@ -34,24 +90,22 @@ export function SearchExplorer({
   const [outcome, setOutcome] = useState(initial.outcome);
   const [difficulty, setDifficulty] = useState(initial.difficulty);
   const [applied, setApplied] = useState(initial);
-  const summary = [
-    applied.query.trim() && `“${applied.query.trim()}”`,
-    applied.category,
-    applied.outcome.replaceAll('_', ' '),
-    applied.difficulty,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const [results, setResults] = useState<RepairSearchResult[]>([]);
+  const summary = describeSearch(applied);
+  const [lastSuccess, setLastSuccess] = useState<{
+    filters: Filters;
+    repairs: RepairSearchResult[];
+  }>();
+  const results =
+    lastSuccess?.filters.source === applied.source ? lastSuccess.repairs : [];
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<keyof typeof errors>();
+  const current = { query, category, outcome, difficulty, source };
 
   const runSearch = useCallback(async (filters: Filters, updateUrl = true) => {
     const request = ++requestId.current;
     setApplied(filters);
     setLoading(true);
-    setResults([]);
-    setError('');
+    setError(undefined);
     const params = new URLSearchParams({ limit: '50' });
     const url = new URL(window.location.href);
     for (const [key, value] of Object.entries(filters)) {
@@ -70,18 +124,31 @@ export function SearchExplorer({
     try {
       if (updateUrl) window.history.replaceState(window.history.state, '', url);
       const response = await fetch(`/api/repairs?${params}`);
-      const data = (await response.json()) as {
-        repairs: RepairSearchResult[];
-        error?: string;
-      };
-      if (!response.ok) throw new Error(data.error ?? 'Search failed.');
-      if (request === requestId.current) setResults(data.repairs);
-    } catch {
-      if (request === requestId.current) {
+      if (request !== requestId.current) return;
+      if (!response.ok) {
         setError(
-          'Search is unavailable. Try again; no example records have been substituted.',
+          [408, 429, 500, 502, 503, 504].includes(response.status)
+            ? 'temporary'
+            : 'rejected',
         );
+        return;
       }
+      const data = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        repairs?: RepairSearchResult[];
+      } | null;
+      if (request !== requestId.current) return;
+      if (
+        data?.ok === false ||
+        !Array.isArray(data?.repairs) ||
+        !data.repairs.every(canRenderCard)
+      ) {
+        setError('invalid');
+        return;
+      }
+      setLastSuccess({ filters, repairs: data.repairs });
+    } catch {
+      if (request === requestId.current) setError('temporary');
     } finally {
       if (request === requestId.current) setLoading(false);
     }
@@ -167,9 +234,7 @@ export function SearchExplorer({
         </label>
         <button
           className="secondary-button"
-          onClick={() =>
-            void runSearch({ query, category, outcome, difficulty, source })
-          }
+          onClick={() => void runSearch(current)}
         >
           <SlidersHorizontal /> Apply filters
         </button>
@@ -205,7 +270,7 @@ export function SearchExplorer({
           className="explorer-search"
           onSubmit={(event) => {
             event.preventDefault();
-            void runSearch({ query, category, outcome, difficulty, source });
+            void runSearch(current);
           }}
         >
           <Search />
@@ -225,24 +290,52 @@ export function SearchExplorer({
         <div className="results-heading">
           <div>
             <p className="mono-label">PUBLIC REPAIR MEMORY</p>
-            <h1>
+            <h1 aria-live="polite">
               {error
-                ? 'Search unavailable'
+                ? error === 'temporary'
+                  ? 'Search unavailable'
+                  : 'Search failed'
                 : loading
                   ? 'Searching repair evidence…'
                   : `${results.length} repair case${results.length === 1 ? '' : 's'}`}
             </h1>
           </div>
-          <span>
-            Ranked by model match, symptom overlap, outcome, and reported
-            feedback.
-          </span>
+          {error === 'temporary' && (
+            <button
+              type="button"
+              className="secondary-button mt-3 shrink-0 px-4"
+              aria-describedby="search-error"
+              onClick={() => void runSearch(current)}
+            >
+              Retry search
+            </button>
+          )}
+          {!error && (
+            <span>
+              Ranked by model match, symptom overlap, outcome, and reported
+              feedback.
+            </span>
+          )}
         </div>
-        <p className="inline-notice">
-          Showing up to 50 matches. Examples and practice cases contain
-          fictional data; community outcomes are self-reported.
-        </p>
-        {error && <p className="inline-notice">{error}</p>}
+        {error ? (
+          <p id="search-error" role="alert" className="inline-notice">
+            {errors[error]}
+          </p>
+        ) : (
+          <p className="inline-notice">
+            Showing up to 50 matches. Examples and practice cases contain
+            fictional data. Community outcomes are self-reported.
+          </p>
+        )}
+        {(loading || error) && results.length > 0 && lastSuccess && (
+          <output
+            className="inline-notice"
+            style={{ overflowWrap: 'anywhere' }}
+          >
+            Previous results (may be stale) ·{' '}
+            {describeSearch(lastSuccess.filters) || 'All cases in this source'}
+          </output>
+        )}
         <div className="repair-grid">
           {results.map((repair) => (
             <RepairCard key={repair.id} repair={repair} />
